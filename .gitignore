@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+
+# Never commit personal data or credentials
+.library-shelf.json
+*.env
+.env*
+state.json
+reading-list.*
+tests/fixtures/**/*.raw.html
