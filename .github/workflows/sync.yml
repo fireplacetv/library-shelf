@@ -1,0 +1,32 @@
+name: Sync library loans
+
+# Writes only to the outputs you configure (none are committed to this repo).
+# The daily schedule stays off until an output that works in CI exists
+# (the Google Sheet output, milestone 2). Until then, run it by hand from the
+# Actions tab to check that your library logins work from GitHub.
+on:
+  workflow_dispatch:
+  # schedule:
+  #   - cron: "23 14 * * *" # about 6:20am Pacific in winter, 7:20am in summer
+
+permissions:
+  contents: read
+
+concurrency:
+  group: library-shelf-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TZ: America/Los_Angeles
+      LIBRARY_SHELF_QUIET: "1" # logs show counts and account labels only, never titles
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Sync
+        env:
+          LIBRARY_ACCOUNTS: ${{ secrets.LIBRARY_ACCOUNTS }}
+        run: uv run --no-dev library-shelf sync --strict
