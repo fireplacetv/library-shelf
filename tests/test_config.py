@@ -70,3 +70,16 @@ def test_file_can_be_a_bare_list(tmp_path):
 def test_missing_accounts_is_a_clear_error(tmp_path):
     with pytest.raises(ConfigError, match="No library accounts"):
         load_settings({}, config_file=tmp_path / "nope.json")
+
+
+def test_select_accounts():
+    from library_shelf.config import select_accounts
+
+    from .conftest import OAK, SF
+
+    both = (SF, OAK)
+    assert select_accounts(both, None) == both
+    assert select_accounts(both, "ALL") == both
+    assert select_accounts(both, "oakland") == (OAK,)
+    with pytest.raises(ConfigError, match="Configured: SFPL, Oakland"):
+        select_accounts(both, "nope")

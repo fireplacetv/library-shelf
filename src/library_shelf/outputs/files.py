@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-import json
 from collections.abc import Mapping
 from pathlib import Path
 
 from ..models import Change, Snapshot
+from ..plugins import json_text, path_from_env, write_text_atomic
 from ..render import reading_list_markdown
 from .base import OutputResult
 
@@ -19,8 +19,7 @@ class _FileOutput:
         self.path: Path | None = None
 
     def configure(self, env: Mapping[str, str]) -> bool:
-        value = env.get(self.env_var)
-        self.path = Path(value).expanduser() if value else None
+        self.path = path_from_env(env, self.env_var)
         return self.path is not None
 
     def render(self, snapshot: Snapshot, changes: list[Change]) -> str:
@@ -28,8 +27,7 @@ class _FileOutput:
 
     def write(self, snapshot: Snapshot, changes: list[Change]) -> OutputResult:
         assert self.path is not None
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(self.render(snapshot, changes))
+        write_text_atomic(self.path, self.render(snapshot, changes))
         return OutputResult(self.name, True, f"wrote {len(snapshot.items)} items")
 
 
@@ -50,5 +48,4 @@ class JsonFileOutput(_FileOutput):
     env_var = "LIBRARY_SHELF_JSON_FILE"
 
     def render(self, snapshot: Snapshot, changes: list[Change]) -> str:
-        data = snapshot.to_dict() | {"changes": [c.to_dict() for c in changes]}
-        return json.dumps(data, indent=2) + "\n"
+        return json_text(snapshot.to_dict() | {"changes": [c.to_dict() for c in changes]})

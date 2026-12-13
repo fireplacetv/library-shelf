@@ -73,3 +73,11 @@ def test_json_state_round_trips(tmp_path):
     store.save(s)
     assert store.load_previous() == s
     assert Snapshot.from_dict(s.to_dict()) == s
+
+
+def test_state_store_selection(tmp_path):
+    assert select_state_store({}) is None
+    with pytest.raises(ValueError, match="unknown state store"):
+        select_state_store({"LIBRARY_SHELF_STATE": "nope"})
+    with pytest.raises(ValueError, match="settings are missing"):
+        select_state_store({"LIBRARY_SHELF_STATE": "json"})

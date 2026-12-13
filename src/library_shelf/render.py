@@ -4,17 +4,18 @@ from __future__ import annotations
 
 from datetime import date
 
-from .models import Change, Snapshot, Status
+from .models import Change, ShelfItem, Snapshot, Status
 
 
 def _fmt_day(d: date) -> str:
     return f"{d:%a %b} {d.day}"
 
 
-def due_phrase(days: int | None, due: date | None) -> str:
-    if days is None or due is None:
+def due_phrase(item: ShelfItem, today: date) -> str:
+    days = item.days_left(today)
+    if days is None:
         return "due date unknown"
-    when = _fmt_day(due)
+    when = _fmt_day(item.due)
     if days < 0:
         return f"OVERDUE by {-days} day{'s' if days != -1 else ''} ({when})"
     if days == 0:
@@ -42,7 +43,7 @@ def reading_list_markdown(snapshot: Snapshot) -> str:
     if out:
         for i in out:
             fmt = f" · {i.format}" if i.format else ""
-            due = due_phrase(i.days_left(today), i.due)
+            due = due_phrase(i, today)
             lines.append(f"- **{i.title}**{by(i)}{fmt} — {due} · {i.account}")
     else:
         lines.append("- Nothing checked out right now.")

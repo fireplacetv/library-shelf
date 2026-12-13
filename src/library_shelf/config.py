@@ -129,3 +129,14 @@ def load_settings(
         quiet=_truthy(merged.get("LIBRARY_SHELF_QUIET")),
         env=merged,
     )
+
+
+def select_accounts(accounts: tuple[Account, ...], label: str | None) -> tuple[Account, ...]:
+    """The account with this label (any case), or every account for None, '' or 'all'."""
+    if not label or label.lower() == "all":
+        return accounts
+    chosen = tuple(a for a in accounts if a.label.lower() == label.lower())
+    if not chosen:
+        labels = ", ".join(a.label for a in accounts)
+        raise ConfigError(f"no account labelled '{label}'. Configured: {labels}")
+    return chosen

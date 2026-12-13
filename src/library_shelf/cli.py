@@ -3,16 +3,15 @@
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import sys
 from collections.abc import Callable, Sequence
 
-from .config import ConfigError, Settings, load_settings
-from .diff import compute_changes, snapshot_to_save
+from .config import ConfigError, Settings, load_settings, select_accounts
 from .fetch import Fetcher, WcclsFetcher, fetch_snapshot
-from .outputs import run_outputs, select_outputs
 from .render import quiet_summary, reading_list_markdown
-from .state import select_state_store
+from .sync import run_sync
 
 # Swappable in tests.
 make_fetcher: Callable[[], Fetcher] = WcclsFetcher
@@ -20,18 +19,8 @@ make_fetcher: Callable[[], Fetcher] = WcclsFetcher
 EXIT_OK, EXIT_FAILED, EXIT_CONFIG = 0, 1, 2
 
 
-def _accounts(settings: Settings, label: str | None):
-    if not label:
-        return settings.accounts
-    chosen = tuple(a for a in settings.accounts if a.label.lower() == label.lower())
-    if not chosen:
-        labels = ", ".join(a.label for a in settings.accounts)
-        raise ConfigError(f"no account labelled '{label}'. Configured: {labels}")
-    return chosen
-
-
 def cmd_list(settings: Settings, args: argparse.Namespace) -> int:
-    snapshot = fetch_snapshot(_accounts(settings, args.account), make_fetcher())
+    snapshot = fetch_snapshot(select_accounts(settings.accounts, args.account), make_fetcher())
     if settings.quiet:
         print(quiet_summary(snapshot))
     elif args.json:
@@ -42,41 +31,29 @@ def cmd_list(settings: Settings, args: argparse.Namespace) -> int:
 
 
 def cmd_sync(settings: Settings, args: argparse.Namespace) -> int:
-    env = settings.env
-    outputs = select_outputs(env)
-    store = select_state_store(env)
+    run = run_sync(settings.accounts, settings.env, make_fetcher(), dry_run=args.dry_run)
+    snapshot = run.snapshot
 
-    snapshot = fetch_snapshot(settings.accounts, make_fetcher())
-    previous = store.load_previous() if store else None
-    changes = compute_changes(previous, snapshot)
-
-    print(quiet_summary(snapshot, changes))
+    print(quiet_summary(snapshot, run.changes))
     if not settings.quiet:
-        for c in changes:
+        for c in run.changes:
             print(f"  {c.kind.value}: {c.item.title} ({c.item.account})")
 
-    names = ", ".join(o.name for o in outputs) or "none"
     if args.dry_run:
-        print(
-            f"dry run: would write to outputs [{names}]; state store: "
-            f"{store.name if store else 'none'}"
-        )
+        names = ", ".join(o.name for o in run.outputs) or "none"
+        store = run.store.name if run.store else "none"
+        print(f"dry run: would write to outputs [{names}]; state store: {store}")
         return EXIT_OK
 
-    if not outputs:
+    if not run.outputs:
         print("warning: no outputs configured; nothing was written", file=sys.stderr)
-    results = run_outputs(outputs, snapshot, changes)
-    for r in results:
+    for r in run.results:
         detail = f" — {r.message}" if r.message else ""
         print(f"output {r.name}: {'ok' if r.ok else 'FAILED'}{detail}")
 
-    if store and snapshot.ok_accounts:
-        store.save(snapshot_to_save(previous, snapshot))
-
-    any_output_failed = any(not r.ok for r in results)
     if not snapshot.ok_accounts:
         return EXIT_FAILED
-    if args.strict and (snapshot.errors or any_output_failed):
+    if args.strict and (snapshot.errors or any(not r.ok for r in run.results)):
         return EXIT_FAILED
     return EXIT_OK
 
@@ -123,7 +100,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         settings = load_settings()
         if args.quiet:
-            settings = Settings(accounts=settings.accounts, quiet=True, env=settings.env)
+            settings = dataclasses.replace(settings, quiet=True)
         return args.func(settings, args)
     except (ConfigError, ValueError) as e:
         print(f"error: {e}", file=sys.stderr)

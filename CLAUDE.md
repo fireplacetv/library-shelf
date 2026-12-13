@@ -16,6 +16,8 @@ outputs. Full design: `docs/design.md` (a snapshot; decisions below override it)
 - `fetch.py` — `Fetcher` protocol, `WcclsFetcher`, `fetch_snapshot()` with per-account error isolation
 - `diff.py` — pure `compute_changes()` and `snapshot_to_save()`
 - `state.py` — `StateStore` protocol + JSON file store
+- `plugins.py` — shared registry for outputs and state stores (lazy; built-ins + entry points)
+- `sync.py` — `run_sync()`: one fetch → diff → outputs → save-state run
 - `outputs/` — `Output` protocol, registry and runner (`base.py`), and the file outputs
 - `render.py` — Markdown reading list and the quiet one-line summary
 - `cli.py`, `mcp_server.py` — entry points

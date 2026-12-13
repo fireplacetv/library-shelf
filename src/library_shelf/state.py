@@ -9,11 +9,11 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping
-from importlib.metadata import entry_points
 from pathlib import Path
 from typing import Protocol, runtime_checkable
 
 from .models import Snapshot
+from .plugins import configured_plugins, json_text, path_from_env, write_text_atomic
 
 
 @runtime_checkable
@@ -43,8 +43,7 @@ class JsonFileStateStore:
         self.path: Path | None = None
 
     def configure(self, env: Mapping[str, str]) -> bool:
-        value = env.get("LIBRARY_SHELF_STATE_FILE")
-        self.path = Path(value).expanduser() if value else None
+        self.path = path_from_env(env, "LIBRARY_SHELF_STATE_FILE")
         return self.path is not None
 
     def load_previous(self) -> Snapshot | None:
@@ -54,35 +53,16 @@ class JsonFileStateStore:
 
     def save(self, snapshot: Snapshot) -> None:
         assert self.path is not None
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self.path.with_suffix(self.path.suffix + ".tmp")
-        tmp.write_text(json.dumps(snapshot.to_dict(), indent=2) + "\n")
-        tmp.replace(self.path)  # atomic on the same filesystem
+        write_text_atomic(self.path, json_text(snapshot.to_dict()))
 
 
-BUILTIN_STATE_STORES: dict[str, type] = {"json": JsonFileStateStore}
-
-
-def available_state_stores() -> dict[str, type]:
-    found = dict(BUILTIN_STATE_STORES)
-    for ep in entry_points(group="library_shelf.state"):
-        found.setdefault(ep.name, ep.load())
-    return found
+_BUILTIN_STATE_STORES = {"json": lambda: JsonFileStateStore}
 
 
 def select_state_store(env: Mapping[str, str]) -> StateStore | None:
     """LIBRARY_SHELF_STATE names the store; otherwise the first configured one, if any."""
-    stores = available_state_stores()
     wanted = (env.get("LIBRARY_SHELF_STATE") or "").strip()
-    if wanted:
-        if wanted not in stores:
-            raise ValueError(f"unknown state store '{wanted}'. Available: {', '.join(stores)}")
-        store = stores[wanted]()
-        if not store.configure(env):
-            raise ValueError(f"state store '{wanted}' is selected but not configured")
-        return store
-    for cls in stores.values():
-        store = cls()
-        if store.configure(env):
-            return store
-    return None
+    stores = configured_plugins(
+        "state store", "library_shelf.state", _BUILTIN_STATE_STORES, env, [wanted] if wanted else []
+    )
+    return next(stores, None)

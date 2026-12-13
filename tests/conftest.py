@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 from datetime import date, timedelta
 
 import pytest
@@ -57,22 +58,13 @@ class FakeFetcher:
 @pytest.fixture
 def accounts_env(tmp_path, monkeypatch):
     """A clean environment with two accounts and no config file."""
-    for k in list(__import__("os").environ):
+    for k in list(os.environ):
         if k.startswith("LIBRARY_SHELF") or k == "LIBRARY_ACCOUNTS":
             monkeypatch.delenv(k)
     monkeypatch.setenv("LIBRARY_SHELF_CONFIG", str(tmp_path / "missing.json"))
-    monkeypatch.setenv(
-        "LIBRARY_ACCOUNTS",
-        json.dumps(
-            [
-                {"label": "SFPL", "subdomain": "sfpl", "card": SF.card, "pin": SF.pin},
-                {
-                    "label": "Oakland",
-                    "subdomain": "oaklandlibrary",
-                    "card": OAK.card,
-                    "pin": OAK.pin,
-                },
-            ]
-        ),
-    )
+    accounts = [
+        {"label": a.label, "subdomain": a.subdomain, "card": a.card, "pin": a.pin}
+        for a in (SF, OAK)
+    ]
+    monkeypatch.setenv("LIBRARY_ACCOUNTS", json.dumps(accounts))
     return tmp_path

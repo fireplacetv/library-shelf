@@ -1,17 +1,17 @@
 """The output interface. The core never imports a specific output.
 
-To add an output: implement `Output`, then register it under the
-`library_shelf.outputs` entry-point group (or in BUILTIN_OUTPUTS for built-ins).
+To add an output: implement `Output`, then register it under the `library_shelf.outputs`
+entry-point group (built-ins are listed in `_BUILTIN_OUTPUTS`).
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from importlib.metadata import entry_points
 from typing import Protocol, runtime_checkable
 
 from ..models import Change, Snapshot
+from ..plugins import configured_plugins
 
 
 @dataclass(frozen=True)
@@ -34,41 +34,24 @@ class Output(Protocol):
         ...
 
 
-def _builtin_outputs() -> dict[str, type]:
-    from .files import JsonFileOutput, MarkdownFileOutput
+def _files():
+    from . import files
 
-    return {"markdown": MarkdownFileOutput, "json": JsonFileOutput}
+    return files
 
 
-def available_outputs() -> dict[str, type]:
-    found = _builtin_outputs()
-    for ep in entry_points(group="library_shelf.outputs"):
-        found.setdefault(ep.name, ep.load())
-    return found
+_BUILTIN_OUTPUTS = {
+    "markdown": lambda: _files().MarkdownFileOutput,
+    "json": lambda: _files().JsonFileOutput,
+}
 
 
 def select_outputs(env: Mapping[str, str]) -> list[Output]:
     """LIBRARY_SHELF_OUTPUTS=a,b runs exactly those; otherwise every configured output."""
-    registry = available_outputs()
     wanted = [n.strip() for n in (env.get("LIBRARY_SHELF_OUTPUTS") or "").split(",") if n.strip()]
-    selected: list[Output] = []
-    if wanted:
-        unknown = [n for n in wanted if n not in registry]
-        if unknown:
-            raise ValueError(
-                f"unknown output(s): {', '.join(unknown)}. Available: {', '.join(registry)}"
-            )
-        for n in wanted:
-            out = registry[n]()
-            if not out.configure(env):
-                raise ValueError(f"output '{n}' is selected but its settings are missing")
-            selected.append(out)
-        return selected
-    for cls in registry.values():
-        out = cls()
-        if out.configure(env):
-            selected.append(out)
-    return selected
+    return list(
+        configured_plugins("output", "library_shelf.outputs", _BUILTIN_OUTPUTS, env, wanted)
+    )
 
 
 def run_outputs(

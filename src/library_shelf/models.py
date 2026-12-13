@@ -21,15 +21,6 @@ class Status(StrEnum):
     PAUSED = "paused"
 
 
-STATUS_LABELS = {
-    Status.CHECKED_OUT: "Checked out",
-    Status.READY_FOR_PICKUP: "Ready for pickup",
-    Status.IN_TRANSIT: "In transit",
-    Status.WAITING: "On hold",
-    Status.PAUSED: "Paused",
-}
-
-
 def make_key(subdomain: str, record_id: str | None, title: str, format_: str | None) -> str:
     """Stable identity for an item across runs.
 
@@ -40,6 +31,9 @@ def make_key(subdomain: str, record_id: str | None, title: str, format_: str | N
         return f"{subdomain}:{record_id}"
     norm = re.sub(r"[^a-z0-9]+", " ", title.lower()).strip()
     return f"{subdomain}:{norm}|{(format_ or '').lower()}"
+
+
+_DATE_FIELDS = ("due", "pickup_by")  # ShelfItem's date fields, ISO strings in to_dict()
 
 
 @dataclass(frozen=True)
@@ -65,7 +59,7 @@ class ShelfItem:
     def to_dict(self) -> dict[str, Any]:
         d = asdict(self)
         d["status"] = self.status.value
-        for k in ("due", "pickup_by"):
+        for k in _DATE_FIELDS:
             if d[k] is not None:
                 d[k] = d[k].isoformat()
         return d
@@ -101,7 +95,7 @@ class Snapshot:
         for raw in d.get("items", []):
             raw = dict(raw)
             raw["status"] = Status(raw["status"])
-            for k in ("due", "pickup_by"):
+            for k in _DATE_FIELDS:
                 if raw.get(k):
                     raw[k] = date.fromisoformat(raw[k])
             items.append(ShelfItem(**raw))

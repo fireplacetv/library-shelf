@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from .config import Settings
+from .config import Settings, select_accounts
 from .fetch import Fetcher, fetch_snapshot
 from .models import Status
 from .render import reading_list_markdown
@@ -22,10 +22,7 @@ def run(settings: Settings, make_fetcher: Callable[[], Fetcher]) -> None:
     server = FastMCP("library-shelf")
 
     def snapshot(account: str = "all"):
-        accounts = settings.accounts
-        if account and account.lower() not in ("all", ""):
-            accounts = tuple(a for a in accounts if a.label.lower() == account.lower())
-        return fetch_snapshot(accounts, make_fetcher())
+        return fetch_snapshot(select_accounts(settings.accounts, account), make_fetcher())
 
     @server.tool()
     def reading_list() -> str:
