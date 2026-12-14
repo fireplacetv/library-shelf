@@ -1,0 +1,4 @@
+[
+  {"label": "SFPL", "subdomain": "sfpl", "card": "YOUR_CARD_NUMBER", "pin": "YOUR_PIN"},
+  {"label": "Oakland", "subdomain": "oaklandlibrary", "card": "YOUR_CARD_NUMBER", "pin": "YOUR_PIN"}
+]
