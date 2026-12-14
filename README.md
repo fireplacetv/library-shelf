@@ -29,7 +29,7 @@ chmod 600 ~/.library-shelf.json
 uv run library-shelf list
 ```
 
-For the full walkthrough (outputs, cron, Claude, GitHub Actions and troubleshooting), see the [setup runbook](docs/runbook.md).
+For the full walkthrough (outputs, cron, Claude, GitHub Actions and troubleshooting), see the [setup runbook](docs/runbook.md). Ready-to-copy config files are in [`examples/`](examples/).
 
 `subdomain` is the part before `.bibliocommons.com` in your library's catalog address. `label` is any name you like. You can list several cards at the same library, for example for a household.
 

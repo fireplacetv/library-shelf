@@ -1,0 +1,9 @@
+{
+  "LIBRARY_ACCOUNTS": [
+    {"label": "SFPL", "subdomain": "sfpl", "card": "YOUR_CARD_NUMBER", "pin": "YOUR_PIN"},
+    {"label": "Oakland", "subdomain": "oaklandlibrary", "card": "YOUR_CARD_NUMBER", "pin": "YOUR_PIN"}
+  ],
+  "LIBRARY_SHELF_MARKDOWN_FILE": "~/Documents/reading-list.md",
+  "LIBRARY_SHELF_JSON_FILE": "~/.local/share/library-shelf/shelf.json",
+  "LIBRARY_SHELF_STATE_FILE": "~/.local/share/library-shelf/state.json"
+}

@@ -63,7 +63,9 @@ Run every `uv run library-shelf ...` command from inside the `library-shelf` fol
 
 ## 2. Add your cards
 
-Create `~/.library-shelf.json` with one entry per card:
+Create `~/.library-shelf.json` with one entry per card. Either copy
+[`examples/library-shelf.example.json`](../examples/library-shelf.example.json) there and edit it, or
+write it directly:
 
 ```bash
 cat > ~/.library-shelf.json <<'JSON'
@@ -239,7 +241,8 @@ exists (see the roadmap in the README).
    disabling schedules in inactive public repositories.
 2. **Add the secret.** In your copy, go to Settings → Secrets and variables → Actions → New
    repository secret. Name it `LIBRARY_ACCOUNTS` and paste the JSON **list** only, with the
-   square brackets:
+   square brackets, as in
+   [`examples/accounts.example.json`](../examples/accounts.example.json):
 
    ```json
    [{"label": "SFPL", "subdomain": "sfpl", "card": "…", "pin": "…"}]
